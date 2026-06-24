@@ -1,2 +1,6 @@
-sn\l2gl\tbalde\daara\model\models\Client.class
+sn\l2gl\App.class
+sn\l2gl\tbalde\daara\model\models\Classe.class
+sn\l2gl\tbalde\daara\model\models\Talibe.class
 sn\l2gl\tbalde\daara\util\HibernateUtil.class
+sn\l2gl\tbalde\daara\model\models\Maitre.class
+sn\l2gl\tbalde\daara\model\models\Progression.class

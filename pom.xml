@@ -80,7 +80,7 @@
           <artifactId>exec-maven-plugin</artifactId>
           <version>3.6.3</version>
           <configuration>
-            <mainClass>sn.l2gl.Test</mainClass>
+            <mainClass>sn.l2gl.App</mainClass>
           </configuration>
         </plugin>
 
