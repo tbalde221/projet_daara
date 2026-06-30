@@ -1,64 +1,192 @@
 package sn.l2gl.tbalde.daara.controller;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import javax.swing.JOptionPane;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 
 import org.hibernate.Session;
 
+import sn.l2gl.tbalde.daara.model.dao.ClasseDao;
 import sn.l2gl.tbalde.daara.model.dao.TalibeDao;
 import sn.l2gl.tbalde.daara.model.models.Classe;
 import sn.l2gl.tbalde.daara.model.models.Talibe;
 import sn.l2gl.tbalde.daara.util.HibernateUtil;
 import sn.l2gl.tbalde.daara.view.TalibeView;
 
-public class TalibeController {
-    private Session session = HibernateUtil.getSessionFactory().openSession();
-    private final TalibeDao dao = new TalibeDao(session);
-    private final TalibeView vue;
-    private Talibe enCours; // null = création, sinon = modification
+public class TalibeController implements IController<Talibe> {
+
+    private Session session;
+    private TalibeDao talibeDao;
+    private ClasseDao classeDao;
+    private TalibeView vue;
 
     public TalibeController(TalibeView vue) {
         this.vue = vue;
-        vue.getBoutonChercher().addActionListener(e -> rechercher());
-        vue.getBoutonEnregistrer().addActionListener(e -> enregistrer());
-        vue.getBoutonSupprimer().addActionListener(e -> supprimer());
-        vue.getBoutonExporter().addActionListener(e -> exporter()); // CSV
+        this.session = HibernateUtil.getSessionFactory().openSession();
+
+        this.talibeDao = new TalibeDao(session);
+        this.classeDao = new ClasseDao(session);
+
+        chargerClasses();
+        initListeners();
         rafraichir();
     }
-    // enregistrer() : valide, puis dao.inserer(...) ou dao.modifier(...)
-    // capture XDejaExistant / XIntrouvable et affiche un message
-    // supprimer() : confirme, dao.supprimer(...),
-    // capture SuppressionImpossibleException
 
-    private void rafraichir() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'rafraichir'");
+    private void chargerClasses() {
+        List<Classe> classes = classeDao.listerTous();
+        vue.chargerClasses(classes);
     }
 
-    private Object exporter() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'exporter'");
+    private void initListeners() {
+
+        vue.getBtnEnregistrer().addActionListener(e -> enregistrer());
+
+        vue.getBtnSupprimer().addActionListener(e -> supprimer());
+
+        vue.getBtnRechercher().addActionListener(e -> rechercher());
+
+        vue.getBtnToutAfficher().addActionListener(e -> rafraichir());
+
+        vue.getBtnNouveau().addActionListener(e -> vue.reinitialiser());
+
+        vue.getTblTalibes()
+                .getSelectionModel()
+                .addListSelectionListener(new ListSelectionListener() {
+
+                    @Override
+                    public void valueChanged(ListSelectionEvent e) {
+
+                        int row = vue.getSelectedRow();
+
+                        if (row != -1) {
+
+                            String matricule = vue.getTblTalibes()
+                                    .getValueAt(row, 0)
+                                    .toString();
+
+                            Optional<Talibe> talibe = talibeDao.trouver(matricule);
+
+                            talibe.ifPresent(t -> vue.remplir(t));
+                        }
+                    }
+                });
     }
 
-    private Object supprimer() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'supprimer'");
+    @Override
+    public void enregistrer() {
+
+        try {
+            String matricule = vue.getTxtMatricule().getText().trim();
+            String prenom = vue.getTxtPrenom().getText().trim();
+            String nom = vue.getTxtNom().getText().trim();
+            String dateStr = vue.getTxtDateNaissance().getText().trim();
+            String nomTuteur = vue.getTxtNomTuteur().getText().trim();
+            String telephone = vue.getTxtTelephoneTuteur().getText().trim();
+
+            String codeClasse = vue.getCbClasse().getSelectedItem().toString();
+
+            if (matricule.isEmpty() || prenom.isEmpty() || nom.isEmpty()) {
+                JOptionPane.showMessageDialog(
+                        vue,
+                        "Matricule, prénom et nom obligatoires");
+                return;
+            }
+
+            LocalDate dateNaissance = LocalDate.parse(dateStr);
+
+            Classe classe = classeDao.trouver(codeClasse)
+                    .orElseThrow(() -> new RuntimeException("Classe introuvable"));
+
+            Talibe talibe = new Talibe(
+                    matricule,
+                    prenom,
+                    nom,
+                    dateNaissance,
+                    nomTuteur,
+                    telephone,
+                    classe);
+
+            Optional<Talibe> existant = talibeDao.trouver(matricule);
+
+            if (existant.isPresent()) {
+                talibeDao.modifier(talibe);
+                JOptionPane.showMessageDialog(vue, "Talibé modifié");
+            } else {
+                talibeDao.inserer(talibe);
+                JOptionPane.showMessageDialog(vue, "Talibé ajouté");
+            }
+
+            vue.reinitialiser();
+            rafraichir();
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(vue, e.getMessage());
+        }
     }
 
-    private void enregistrer() {
-        String matricule = vue.getChampMatricule().getText();
-        String prenom = vue.getChampPrenom().getText();
-        String nom = vue.getChampNom().getText();
-        LocalDate dateNaissance = LocalDate.parse(vue.getChampDateNaissance().getText());
-        String nomTuteur = vue.getChampNomTuteur().getText();
-        String telephoneTuteur = vue.getChampTelephoneTuteur().getText();
-        Classe classe = (Classe) vue.getComboClasse().getSelectedItem();
-        Talibe talibe = new Talibe(matricule, prenom, nom, dateNaissance, nomTuteur, telephoneTuteur, classe);
-        dao.inserer(talibe);
-        // return null;
+    @Override
+    public void supprimer() {
+
+        int row = vue.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(
+                    vue,
+                    "Sélectionnez un talibé");
+            return;
+        }
+
+        String matricule = vue.getTblTalibes()
+                .getValueAt(row, 0)
+                .toString();
+
+        talibeDao.supprimer(matricule);
+
+        JOptionPane.showMessageDialog(vue, "Talibé supprimé");
+
+        vue.reinitialiser();
+        rafraichir();
     }
 
-    private Object rechercher() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'rechercher'");
+    @Override
+    public void rechercher() {
+
+        String matricule = vue.getTxtRecherche().getText().trim();
+
+        if (matricule.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    vue,
+                    "Entrez un matricule");
+            return;
+        }
+
+        Optional<Talibe> talibe = talibeDao.trouver(matricule);
+
+        if (talibe.isPresent()) {
+            vue.remplir(talibe.get());
+        } else {
+            JOptionPane.showMessageDialog(
+                    vue,
+                    "Talibé introuvable");
+        }
+    }
+
+    @Override
+    public List<Talibe> listerTous() {
+        return talibeDao.listerTous();
+    }
+
+    @Override
+    public void exporter() {
+        // A implémenter avec CsvExporter
+    }
+
+    @Override
+    public void rafraichir() {
+        vue.afficher(talibeDao.listerTous());
     }
 }

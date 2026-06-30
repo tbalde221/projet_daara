@@ -1,6 +1,12 @@
-sn\l2gl\App.class
 sn\l2gl\tbalde\daara\model\models\Classe.class
 sn\l2gl\tbalde\daara\model\models\Talibe.class
 sn\l2gl\tbalde\daara\util\HibernateUtil.class
 sn\l2gl\tbalde\daara\model\models\Maitre.class
+sn\l2gl\tbalde\daara\exception\ClasseDejaExistanteException.class
+sn\l2gl\tbalde\daara\view\TalibeView.class
+sn\l2gl\tbalde\daara\enums\Niveau.class
+sn\l2gl\tbalde\daara\view\ProgressionView$1.class
+sn\l2gl\tbalde\daara\view\ProgressionView.class
 sn\l2gl\tbalde\daara\model\models\Progression.class
+sn\l2gl\tbalde\daara\exception\DaaraException.class
+sn\l2gl\tbalde\daara\view\TalibeView$1.class

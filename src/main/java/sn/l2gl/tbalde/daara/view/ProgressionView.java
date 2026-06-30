@@ -1,419 +1,234 @@
 package sn.l2gl.tbalde.daara.view;
 
-import javax.swing.*;
-import javax.swing.border.TitledBorder;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 import lombok.Getter;
+import sn.l2gl.tbalde.daara.model.models.Progression;
+import sn.l2gl.tbalde.daara.model.models.Talibe;
 
-import java.awt.*;
-import java.util.List;
-
-/**
- * Vue pour la gestion des Progressions (mémorisation du Coran).
- * <p>
- * Contrats MVC :
- * <ul>
- * <li>Expose uniquement des composants Swing via des getters.</li>
- * <li>Fournit {@link #afficher(List)}, {@link #remplir(String[])},
- * {@link #reinitialiser()}, {@link #chargerTalibes(List)}.</li>
- * <li>Permet de filtrer la table par talibé (bouton + comboFiltretalibe).</li>
- * <li>AUCUN accès base de données, AUCUNE logique métier.</li>
- * </ul>
- *
- * Colonnes table : id | talibé | sourate | nb versets | date évaluation |
- * appréciation
- */
 @Getter
 public class ProgressionView extends JPanel {
 
-    // ── Constantes ─────────────────────────────────────────────────────────
-    private static final String[] COLONNES = {
-            "ID", "Talibé", "Sourate", "Nb versets", "Date évaluation", "Appréciation"
-    };
-    private static final Color ACCENT = new Color(34, 85, 51);
+    // Champs
+    private JTextField txtSourate;
+    private JTextField txtNombreVersets;
+    private JTextField txtDateEvaluation;
+    private JTextField txtAppreciation;
+    private JTextField txtRecherche;
 
-    // ── Composants formulaire ──────────────────────────────────────────────
-    private final JTextField champId = new JTextField(8); // lecture seule
-    private final JComboBox<String> comboTalibe = new JComboBox<>();
-    private final JTextField champSourate = new JTextField(20);
-    private final JSpinner spinnerNbVersets = new JSpinner(new SpinnerNumberModel(0, 0, 9999, 1));
-    private final JTextField champDateEvaluation = new JTextField(12); // yyyy-MM-dd
-    private final JTextField champAppreciation = new JTextField(24);
+    // ComboBox
+    private JComboBox<String> cbTalibe;
 
-    // ── Composants filtre ──────────────────────────────────────────────────
-    private final JComboBox<String> comboFiltreTalibe = new JComboBox<>();
-    private final JButton boutonFiltrerParTalibe = new JButton("🔍  Filtrer");
-    private final JButton boutonToutAfficher = new JButton("↺  Tout afficher");
+    // Boutons
+    private JButton btnNouveau;
+    private JButton btnEnregistrer;
+    private JButton btnSupprimer;
+    private JButton btnRechercher;
+    private JButton btnToutAfficher;
+    private JButton btnExporter;
 
-    // ── Boutons d'action ───────────────────────────────────────────────────
-    private final JButton boutonEnregistrer = new JButton("💾  Enregistrer");
-    private final JButton boutonSupprimer = new JButton("🗑  Supprimer");
-    private final JButton boutonExporter = new JButton("📄  Exporter CSV");
-    private final JButton boutonNouveauForm = new JButton("✚  Nouveau");
-
-    // ── Table ──────────────────────────────────────────────────────────────
-    private final DefaultTableModel tableModel = new DefaultTableModel(COLONNES, 0) {
-        @Override
-        public boolean isCellEditable(int row, int col) {
-            return false;
-        }
-    };
-    private final JTable table = new JTable(tableModel);
-
-    // ── Constructeur ───────────────────────────────────────────────────────
+    // Tableau
+    private JTable tblProgressions;
+    private DefaultTableModel modelTable;
 
     public ProgressionView() {
+
         setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-        setBackground(new Color(250, 250, 250));
 
-        add(buildTitreBandeau(), BorderLayout.NORTH);
-        add(buildCentrePanel(), BorderLayout.CENTER);
-        add(buildBoutonsBarre(), BorderLayout.SOUTH);
+        // -----------------------------------
+        // Recherche
+        // -----------------------------------
+        JPanel panelRecherche = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
-        configTable();
-        champId.setEditable(false);
-        champId.setBackground(new Color(235, 235, 235));
-    }
+        panelRecherche.add(new JLabel("Recherche :"));
 
-    // ── Construction UI ────────────────────────────────────────────────────
+        txtRecherche = new JTextField(20);
+        panelRecherche.add(txtRecherche);
 
-    private JPanel buildTitreBandeau() {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
+        btnRechercher = new JButton("Rechercher");
+        btnToutAfficher = new JButton("Tout afficher");
 
-        JLabel lbl = new JLabel("Progressions — Mémorisation du Coran");
-        lbl.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lbl.setForeground(ACCENT);
-        p.add(lbl, BorderLayout.WEST);
+        panelRecherche.add(btnRechercher);
+        panelRecherche.add(btnToutAfficher);
 
-        // Filtre par talibé
-        JPanel filtrePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        filtrePanel.setOpaque(false);
-        filtrePanel.add(new JLabel("Talibé :"));
-        comboFiltreTalibe.setPreferredSize(new Dimension(180, 26));
-        comboFiltreTalibe.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        filtrePanel.add(comboFiltreTalibe);
-        filtrePanel.add(boutonFiltrerParTalibe);
-        filtrePanel.add(boutonToutAfficher);
-        p.add(filtrePanel, BorderLayout.EAST);
-        return p;
-    }
+        add(panelRecherche, BorderLayout.NORTH);
 
-    private JSplitPane buildCentrePanel() {
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-                buildTablePanel(), buildFormPanel());
-        split.setDividerLocation(580);
-        split.setResizeWeight(0.65);
-        split.setBorder(null);
-        split.setOpaque(false);
-        return split;
-    }
+        // -----------------------------------
+        // Tableau
+        // -----------------------------------
+        String[] colonnes = {
+                "Talibé",
+                "Sourate",
+                "Nombre versets",
+                "Date évaluation",
+                "Appréciation"
+        };
 
-    private JScrollPane buildTablePanel() {
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(ACCENT, 1),
-                "Liste des progressions",
-                TitledBorder.LEFT, TitledBorder.TOP,
-                new Font("Segoe UI", Font.BOLD, 12), ACCENT));
-        return scroll;
-    }
-
-    private JPanel buildFormPanel() {
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(ACCENT, 1),
-                "Détail / Formulaire",
-                TitledBorder.LEFT, TitledBorder.TOP,
-                new Font("Segoe UI", Font.BOLD, 12), ACCENT));
-        form.setBackground(Color.WHITE);
-
-        GridBagConstraints lc = lCons();
-        GridBagConstraints fc = fCons();
-        int row = 0;
-
-        // ID (auto-généré, lecture seule)
-        lc.gridy = row;
-        form.add(label("ID (auto)"), lc);
-        fc.gridy = row++;
-        champId.setToolTipText("Généré automatiquement");
-        form.add(champId, fc);
-
-        // Talibé (JComboBox obligatoire)
-        lc.gridy = row;
-        form.add(label("Talibé *"), lc);
-        fc.gridy = row++;
-        comboTalibe.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        comboTalibe.setToolTipText("Sélectionner le talibé évalué");
-        form.add(comboTalibe, fc);
-
-        // Sourate
-        lc.gridy = row;
-        form.add(label("Sourate *"), lc);
-        fc.gridy = row++;
-        champSourate.setToolTipText("Ex : Al-Baqara");
-        form.add(champSourate, fc);
-
-        // Nombre de versets (≥ 0)
-        lc.gridy = row;
-        form.add(label("Nb versets * (≥ 0)"), lc);
-        fc.gridy = row++;
-        spinnerNbVersets.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        form.add(spinnerNbVersets, fc);
-
-        // Date d'évaluation
-        lc.gridy = row;
-        form.add(label("Date évaluation *"), lc);
-        fc.gridy = row++;
-        champDateEvaluation.setToolTipText("Format : yyyy-MM-dd");
-        form.add(champDateEvaluation, fc);
-
-        // Appréciation
-        lc.gridy = row;
-        form.add(label("Appréciation"), lc);
-        fc.gridy = row++;
-        champAppreciation.setToolTipText("Ex : Maîtrise complète");
-        form.add(champAppreciation, fc);
-
-        // Note validation
-        lc.gridy = row;
-        lc.gridwidth = 2;
-        JLabel note = new JLabel("* Sourate non vide et nb versets ≥ 0 (sinon ProgressionInvalideException)");
-        note.setFont(new Font("Segoe UI", Font.ITALIC, 11));
-        note.setForeground(Color.GRAY);
-        form.add(note, lc);
-        lc.gridwidth = 1;
-        row++;
-
-        // Séparateur
-        addSeparator(form, row++);
-
-        // Boutons
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
-        btnPanel.setOpaque(false);
-        styleButton(boutonNouveauForm, new Color(108, 117, 125));
-        styleButton(boutonEnregistrer, new Color(40, 167, 69));
-        styleButton(boutonSupprimer, new Color(220, 53, 69));
-        btnPanel.add(boutonNouveauForm);
-        btnPanel.add(boutonEnregistrer);
-        btnPanel.add(boutonSupprimer);
-
-        GridBagConstraints bc = new GridBagConstraints();
-        bc.gridx = 0;
-        bc.gridy = row;
-        bc.gridwidth = 2;
-        bc.insets = new Insets(6, 0, 6, 0);
-        form.add(btnPanel, bc);
-
-        // Glue
-        GridBagConstraints gc = new GridBagConstraints();
-        gc.gridx = 0;
-        gc.gridy = ++row;
-        gc.weighty = 1.0;
-        form.add(Box.createVerticalGlue(), gc);
-
-        return form;
-    }
-
-    private JPanel buildBoutonsBarre() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
-        bar.setOpaque(false);
-        styleButton(boutonExporter, new Color(23, 162, 184));
-        bar.add(boutonExporter);
-        return bar;
-    }
-
-    private void configTable() {
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(26);
-        table.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        table.getTableHeader().setBackground(ACCENT);
-        table.getTableHeader().setForeground(Color.WHITE);
-        table.setGridColor(new Color(220, 220, 220));
-        table.setShowHorizontalLines(true);
-        table.setShowVerticalLines(false);
-        // Colonne ID étroite
-        table.getColumnModel().getColumn(0).setPreferredWidth(45);
-        table.getColumnModel().getColumn(0).setMaxWidth(60);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-    }
-
-    // ── Méthodes contractuelles ────────────────────────────────────────────
-
-    /**
-     * Remplace le contenu de la table.
-     * 
-     * @param lignes chaque élément :
-     *               [id, matriculeTalibe, sourate, nombreVersets, dateEvaluation,
-     *               appreciation]
-     */
-    public void afficher(List<String[]> lignes) {
-        tableModel.setRowCount(0);
-        for (String[] l : lignes)
-            tableModel.addRow(l);
-    }
-
-    /**
-     * Pré-remplit le formulaire pour la modification.
-     * 
-     * @param donnees [id, matriculeTalibe, sourate, nombreVersets, dateEvaluation,
-     *                appreciation]
-     */
-    public void remplir(String[] donnees) {
-        champId.setText(donnees[0]);
-        selectComboItem(comboTalibe, donnees[1]);
-        champSourate.setText(donnees[2]);
-        try {
-            spinnerNbVersets.setValue(Integer.parseInt(donnees[3]));
-        } catch (NumberFormatException ignored) {
-            spinnerNbVersets.setValue(0);
-        }
-        champDateEvaluation.setText(donnees[4]);
-        champAppreciation.setText(donnees.length > 5 ? donnees[5] : "");
-    }
-
-    /** Vide le formulaire. */
-    public void reinitialiser() {
-        champId.setText("");
-        if (comboTalibe.getItemCount() > 0)
-            comboTalibe.setSelectedIndex(0);
-        champSourate.setText("");
-        spinnerNbVersets.setValue(0);
-        champDateEvaluation.setText("");
-        champAppreciation.setText("");
-        table.clearSelection();
-    }
-
-    /**
-     * Alimente les deux listes déroulantes de talibés (formulaire ET filtre).
-     * 
-     * @param labels ex. « T0001 – Modou Fall »
-     */
-    public void chargerTalibes(List<String> labels) {
-        comboTalibe.removeAllItems();
-        comboFiltreTalibe.removeAllItems();
-        comboFiltreTalibe.addItem("-- Tous --");
-        for (String s : labels) {
-            comboTalibe.addItem(s);
-            comboFiltreTalibe.addItem(s);
-        }
-    }
-
-    // ── Utilitaires ────────────────────────────────────────────────────────
-
-    private GridBagConstraints lCons() {
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.anchor = GridBagConstraints.WEST;
-        c.insets = new Insets(6, 10, 6, 6);
-        return c;
-    }
-
-    private GridBagConstraints fCons() {
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.weightx = 1.0;
-        c.insets = new Insets(6, 0, 6, 10);
-        return c;
-    }
-
-    private void addSeparator(JPanel form, int row) {
-        GridBagConstraints sc = new GridBagConstraints();
-        sc.gridx = 0;
-        sc.gridy = row;
-        sc.gridwidth = 2;
-        sc.fill = GridBagConstraints.HORIZONTAL;
-        sc.insets = new Insets(10, 8, 4, 8);
-        form.add(new JSeparator(), sc);
-    }
-
-    private JLabel label(String txt) {
-        JLabel l = new JLabel(txt);
-        l.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        return l;
-    }
-
-    private void styleButton(JButton btn, Color bg) {
-        btn.setBackground(bg);
-        btn.setForeground(Color.WHITE);
-        btn.setFocusPainted(false);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btn.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-    }
-
-    private void selectComboItem(JComboBox<String> combo, String value) {
-        for (int i = 0; i < combo.getItemCount(); i++) {
-            if (combo.getItemAt(i).startsWith(value)) {
-                combo.setSelectedIndex(i);
-                return;
+        modelTable = new DefaultTableModel(colonnes, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
             }
+        };
+
+        tblProgressions = new JTable(modelTable);
+        tblProgressions.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        add(new JScrollPane(tblProgressions), BorderLayout.CENTER);
+
+        // -----------------------------------
+        // Formulaire
+        // -----------------------------------
+        JPanel panelFormulaire = new JPanel(new GridLayout(12, 1, 5, 5));
+        panelFormulaire.setBorder(
+                BorderFactory.createTitledBorder("Informations de progression"));
+
+        panelFormulaire.add(new JLabel("Talibé"));
+
+        cbTalibe = new JComboBox<>();
+        panelFormulaire.add(cbTalibe);
+
+        panelFormulaire.add(new JLabel("Sourate"));
+
+        txtSourate = new JTextField();
+        panelFormulaire.add(txtSourate);
+
+        panelFormulaire.add(new JLabel("Nombre de versets"));
+
+        txtNombreVersets = new JTextField();
+        panelFormulaire.add(txtNombreVersets);
+
+        panelFormulaire.add(new JLabel("Date évaluation"));
+
+        txtDateEvaluation = new JTextField();
+        txtDateEvaluation.setToolTipText("AAAA-MM-JJ");
+        panelFormulaire.add(txtDateEvaluation);
+
+        panelFormulaire.add(new JLabel("Appréciation"));
+
+        txtAppreciation = new JTextField();
+        panelFormulaire.add(txtAppreciation);
+
+        btnNouveau = new JButton("Nouveau");
+        btnEnregistrer = new JButton("Enregistrer");
+        btnSupprimer = new JButton("Supprimer");
+
+        JPanel panelBoutons = new JPanel();
+
+        panelBoutons.add(btnNouveau);
+        panelBoutons.add(btnEnregistrer);
+        panelBoutons.add(btnSupprimer);
+
+        panelFormulaire.add(panelBoutons);
+
+        add(panelFormulaire, BorderLayout.EAST);
+
+        // -----------------------------------
+        // Export
+        // -----------------------------------
+        JPanel panelBas = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+
+        btnExporter = new JButton("Exporter CSV");
+
+        panelBas.add(btnExporter);
+
+        add(panelBas, BorderLayout.SOUTH);
+    }
+
+    /**
+     * Affiche les progressions dans le tableau
+     */
+    public void afficher(List<Progression> progressions) {
+
+        modelTable.setRowCount(0);
+
+        for (Progression p : progressions) {
+
+            modelTable.addRow(new Object[] {
+                    p.getTalibe() != null ? p.getTalibe().getMatricule() : "",
+                    p.getSourate(),
+                    p.getNombreVersets(),
+                    p.getDateEvaluation(),
+                    p.getAppreciation()
+            });
+
         }
     }
 
-    // ── Getters ────────────────────────────────────────────────────────────
+    /**
+     * Remplit le formulaire
+     */
+    public void remplir(Progression progression) {
 
-    // public JTextField getChampId() {
-    // return champId;
-    // }
+        txtSourate.setText(progression.getSourate());
 
-    // public JComboBox<String> getComboTalibe() {
-    // return comboTalibe;
-    // }
+        if (progression.getNombreVersets() != null) {
+            txtNombreVersets.setText(
+                    progression.getNombreVersets().toString());
+        }
 
-    // public JTextField getChampSourate() {
-    // return champSourate;
-    // }
+        if (progression.getDateEvaluation() != null) {
+            txtDateEvaluation.setText(
+                    progression.getDateEvaluation().toString());
+        }
 
-    // public JSpinner getSpinnerNbVersets() {
-    // return spinnerNbVersets;
-    // }
+        txtAppreciation.setText(progression.getAppreciation());
 
-    // public JTextField getChampDateEvaluation() {
-    // return champDateEvaluation;
-    // }
+        if (progression.getTalibe() != null) {
+            cbTalibe.setSelectedItem(
+                    progression.getTalibe().getMatricule());
+        }
+    }
 
-    // public JTextField getChampAppreciation() {
-    // return champAppreciation;
-    // }
+    /**
+     * Réinitialise le formulaire
+     */
+    public void reinitialiser() {
 
-    // public JComboBox<String> getComboFiltreTalibe() {
-    // return comboFiltreTalibe;
-    // }
+        txtSourate.setText("");
+        txtNombreVersets.setText("");
+        txtDateEvaluation.setText("");
+        txtAppreciation.setText("");
+        txtRecherche.setText("");
 
-    // public JButton getBoutonFiltrerParTalibe() {
-    // return boutonFiltrerParTalibe;
-    // }
+        if (cbTalibe.getItemCount() > 0) {
+            cbTalibe.setSelectedIndex(0);
+        }
 
-    // public JButton getBoutonToutAfficher() {
-    // return boutonToutAfficher;
-    // }
+        tblProgressions.clearSelection();
+    }
 
-    // public JButton getBoutonEnregistrer() {
-    // return boutonEnregistrer;
-    // }
+    /**
+     * Charge les talibés dans le combo box
+     */
+    public void chargerTalibes(List<Talibe> talibes) {
 
-    // public JButton getBoutonSupprimer() {
-    // return boutonSupprimer;
-    // }
+        cbTalibe.removeAllItems();
 
-    // public JButton getBoutonExporter() {
-    // return boutonExporter;
-    // }
+        for (Talibe t : talibes) {
+            cbTalibe.addItem(t.getMatricule());
+        }
+    }
 
-    // public JButton getBoutonNouveauForm() {
-    // return boutonNouveauForm;
-    // }
+    /**
+     * Retourne la ligne sélectionnée
+     */
+    public int getSelectedRow() {
+        return tblProgressions.getSelectedRow();
+    }
 
-    // public JTable getTable() {
-    // return table;
-    // }
-
-    // public DefaultTableModel getTableModel() {
-    // return tableModel;
-    // }
 }
