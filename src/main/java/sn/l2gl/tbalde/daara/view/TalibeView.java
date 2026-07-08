@@ -51,9 +51,7 @@ public class TalibeView extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
 
-        // -----------------------------------
         // Recherche
-        // -----------------------------------
 
         JPanel panelRecherche = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
@@ -71,9 +69,7 @@ public class TalibeView extends JPanel {
 
         add(panelRecherche, BorderLayout.NORTH);
 
-        // -----------------------------------
         // Tableau
-        // -----------------------------------
 
         String[] colonnes = {
                 "Matricule",
@@ -99,9 +95,7 @@ public class TalibeView extends JPanel {
 
         add(new JScrollPane(tblTalibes), BorderLayout.CENTER);
 
-        // -----------------------------------
         // Formulaire
-        // -----------------------------------
 
         JPanel panelFormulaire = new JPanel(new GridLayout(14, 1, 5, 5));
         panelFormulaire.setBorder(
@@ -157,9 +151,7 @@ public class TalibeView extends JPanel {
 
         add(panelFormulaire, BorderLayout.EAST);
 
-        // -----------------------------------
         // Export
-        // -----------------------------------
 
         JPanel panelBas = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 

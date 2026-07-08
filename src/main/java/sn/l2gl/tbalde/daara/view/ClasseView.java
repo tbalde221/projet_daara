@@ -49,9 +49,8 @@ public class ClasseView extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
 
-        // -----------------------------------
         // Recherche
-        // -----------------------------------
+
         JPanel panelRecherche = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
         panelRecherche.add(new JLabel("Recherche :"));
@@ -67,9 +66,8 @@ public class ClasseView extends JPanel {
 
         add(panelRecherche, BorderLayout.NORTH);
 
-        // -----------------------------------
         // Tableau
-        // -----------------------------------
+
         String[] colonnes = {
                 "Code",
                 "Libellé",
@@ -89,9 +87,8 @@ public class ClasseView extends JPanel {
 
         add(new JScrollPane(tblClasses), BorderLayout.CENTER);
 
-        // -----------------------------------
         // Formulaire
-        // -----------------------------------
+
         JPanel panelFormulaire = new JPanel(new GridLayout(10, 1, 5, 5));
         panelFormulaire.setBorder(
                 BorderFactory.createTitledBorder("Informations de la classe"));
@@ -130,9 +127,8 @@ public class ClasseView extends JPanel {
 
         add(panelFormulaire, BorderLayout.EAST);
 
-        // -----------------------------------
         // Export
-        // -----------------------------------
+
         JPanel panelBas = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
         btnExporter = new JButton("Exporter CSV");

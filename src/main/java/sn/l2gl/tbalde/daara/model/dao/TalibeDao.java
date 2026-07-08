@@ -6,6 +6,8 @@ import java.util.Optional;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
+import sn.l2gl.tbalde.daara.exception.TalibeDejaExistantException;
+import sn.l2gl.tbalde.daara.exception.TalibeIntrouvableException;
 import sn.l2gl.tbalde.daara.model.models.Talibe;
 
 public class TalibeDao implements IDao<Talibe, String> {
@@ -27,7 +29,7 @@ public class TalibeDao implements IDao<Talibe, String> {
         } catch (Exception e) {
             if (tx != null)
                 tx.rollback();
-            throw new RuntimeException("Erreur insertion Talibe", e);
+            throw new TalibeDejaExistantException(entity.getMatricule());
         }
     }
 
@@ -36,7 +38,7 @@ public class TalibeDao implements IDao<Talibe, String> {
         try {
             return Optional.ofNullable(session.find(Talibe.class, id));
         } catch (Exception e) {
-            throw new RuntimeException("Erreur recherche Talibe", e);
+            throw new TalibeIntrouvableException(id);
         }
     }
 
@@ -60,7 +62,7 @@ public class TalibeDao implements IDao<Talibe, String> {
         } catch (Exception e) {
             if (tx != null)
                 tx.rollback();
-            throw new RuntimeException("Erreur modification Talibe", e);
+            throw new TalibeIntrouvableException(entity.getMatricule());
         }
     }
 
@@ -81,7 +83,22 @@ public class TalibeDao implements IDao<Talibe, String> {
         } catch (Exception e) {
             if (tx != null)
                 tx.rollback();
-            throw new RuntimeException("Erreur suppression Talibe", e);
+            throw new TalibeIntrouvableException(id);
+        }
+    }
+
+    public List<Talibe> findByName(String name) {
+
+        try {
+
+            return session.createQuery(
+                    "FROM Talibe WHERE LOWER(nom) LIKE LOWER(:nom)",
+                    Talibe.class)
+                    .setParameter("nom", "%" + name + "%")
+                    .getResultList();
+
+        } catch (Exception e) {
+            throw new RuntimeException("Erreur lors de la recherche du Talibe", e);
         }
     }
 }

@@ -1,5 +1,7 @@
 package sn.l2gl.tbalde.daara.controller;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +13,7 @@ import org.hibernate.Session;
 
 import sn.l2gl.tbalde.daara.model.dao.MaitreDao;
 import sn.l2gl.tbalde.daara.model.models.Maitre;
+import sn.l2gl.tbalde.daara.util.CsvExporter;
 import sn.l2gl.tbalde.daara.util.HibernateUtil;
 import sn.l2gl.tbalde.daara.view.MaitreView;
 
@@ -40,6 +43,8 @@ public class MaitreController implements IController<Maitre> {
         vue.getBtnToutAfficher().addActionListener(e -> rafraichir());
 
         vue.getBtnNouveau().addActionListener(e -> vue.reinitialiser());
+
+        vue.getBtnExporter().addActionListener(e -> exporter());
 
         vue.getTblMaitres()
                 .getSelectionModel()
@@ -133,16 +138,19 @@ public class MaitreController implements IController<Maitre> {
         String matricule = vue.getTxtRecherche().getText().trim();
 
         if (matricule.isEmpty()) {
-            JOptionPane.showMessageDialog(vue, "Entrez un matricule");
+            JOptionPane.showMessageDialog(vue, "Entrez le nom du maître");
             return;
         }
 
-        Optional<Maitre> maitre = maitreDao.trouver(matricule);
+        List<Maitre> maitres = maitreDao.findByName(matricule);
 
-        if (maitre.isPresent()) {
-            vue.remplir(maitre.get());
+        if (!maitres.isEmpty()) {
+            vue.afficher(maitres);
         } else {
-            JOptionPane.showMessageDialog(vue, "Maitre introuvable");
+            JOptionPane.showMessageDialog(vue, "Aucun maitre trouvé");
+        }
+        if (maitres.size() == 1) {
+            vue.remplir(maitres.get(0));
         }
     }
 
@@ -154,6 +162,24 @@ public class MaitreController implements IController<Maitre> {
     @Override
     public void exporter() {
         // On l’implémentera après avec CsvExporter
+        File dossier = new File("rapport");
+
+        if (!dossier.exists()) {
+            dossier.mkdirs();
+        }
+
+        File fichier = new File(dossier, "maitres.csv");
+
+        try {
+            CsvExporter.exporterMaitres(fichier, maitreDao.listerTous());
+        } catch (IOException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+
+        JOptionPane.showMessageDialog(
+                vue,
+                "Export effectué avec succès !\nFichier : " + fichier.getAbsolutePath());
     }
 
     @Override

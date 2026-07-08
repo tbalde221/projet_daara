@@ -1,5 +1,7 @@
 package sn.l2gl.tbalde.daara.controller;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,6 +15,7 @@ import sn.l2gl.tbalde.daara.model.dao.ProgressionDao;
 import sn.l2gl.tbalde.daara.model.dao.TalibeDao;
 import sn.l2gl.tbalde.daara.model.models.Progression;
 import sn.l2gl.tbalde.daara.model.models.Talibe;
+import sn.l2gl.tbalde.daara.util.CsvExporter;
 import sn.l2gl.tbalde.daara.util.HibernateUtil;
 import sn.l2gl.tbalde.daara.view.ProgressionView;
 
@@ -49,6 +52,8 @@ public class ProgressionController implements IController<Progression> {
         vue.getBtnRechercher().addActionListener(e -> rechercher());
 
         vue.getBtnToutAfficher().addActionListener(e -> rafraichir());
+
+        vue.getBtnExporter().addActionListener(e -> exporter());
 
         vue.getBtnNouveau().addActionListener(e -> vue.reinitialiser());
 
@@ -191,6 +196,24 @@ public class ProgressionController implements IController<Progression> {
     @Override
     public void exporter() {
         // À implémenter avec CsvExporter
+        File dossier = new File("rapport");
+
+        if (!dossier.exists()) {
+            dossier.mkdirs();
+        }
+
+        File fichier = new File(dossier, "progressions.csv");
+
+        try {
+            CsvExporter.exporterProgressions(fichier, progressionDao.listerTous());
+        } catch (IOException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+
+        JOptionPane.showMessageDialog(
+                vue,
+                "Export effectué avec succès !\nFichier : " + fichier.getAbsolutePath());
     }
 
     @Override

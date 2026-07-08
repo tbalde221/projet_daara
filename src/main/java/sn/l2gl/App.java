@@ -1,7 +1,7 @@
 package sn.l2gl;
 
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
+
 
 import sn.l2gl.tbalde.daara.controller.ClasseController;
 import sn.l2gl.tbalde.daara.controller.MaitreController;
@@ -14,14 +14,7 @@ public class App {
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
-
-            // try {
-            // UIManager.setLookAndFeel(
-            // UIManager.getSystemLookAndFeelClassName());
-            // } catch (Exception e) {
-            // e.printStackTrace();
-            // }
-
+          
             // Création de la fenêtre principale
             AppDaara app = new AppDaara();
 

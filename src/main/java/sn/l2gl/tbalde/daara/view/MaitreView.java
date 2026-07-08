@@ -43,9 +43,7 @@ public class MaitreView extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
 
-        // -------------------------
         // Recherche
-        // -------------------------
 
         JPanel panelRecherche = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
@@ -62,9 +60,7 @@ public class MaitreView extends JPanel {
 
         add(panelRecherche, BorderLayout.NORTH);
 
-        // -------------------------
         // Tableau
-        // -------------------------
 
         String[] colonnes = {
                 "Matricule",
@@ -86,9 +82,7 @@ public class MaitreView extends JPanel {
 
         add(new JScrollPane(tblMaitres), BorderLayout.CENTER);
 
-        // -------------------------
         // Formulaire
-        // -------------------------
 
         JPanel panelFormulaire = new JPanel(new GridLayout(8, 1, 5, 5));
         panelFormulaire.setBorder(
@@ -123,9 +117,7 @@ public class MaitreView extends JPanel {
 
         add(panelFormulaire, BorderLayout.EAST);
 
-        // -------------------------
         // Export CSV
-        // -------------------------
 
         JPanel panelBas = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 

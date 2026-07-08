@@ -6,6 +6,8 @@ import java.util.Optional;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
+import sn.l2gl.tbalde.daara.exception.MaitreDejaExistantException;
+import sn.l2gl.tbalde.daara.exception.MaitreIntrouvableException;
 import sn.l2gl.tbalde.daara.model.models.Maitre;
 
 public class MaitreDao implements IDao<Maitre, String> {
@@ -27,7 +29,7 @@ public class MaitreDao implements IDao<Maitre, String> {
             if (tx != null) {
                 tx.rollback();
             }
-            throw new RuntimeException("Erreur insertion Maitre", e);
+            throw new MaitreDejaExistantException(entity.getMatricule());
         }
 
     }
@@ -42,7 +44,7 @@ public class MaitreDao implements IDao<Maitre, String> {
             return Optional.ofNullable(entity);
 
         } catch (Exception e) {
-            throw new RuntimeException("Erreur lors de la recherche du Maitre", e);
+            throw new MaitreIntrouvableException(id);
         }
     }
 
@@ -65,7 +67,7 @@ public class MaitreDao implements IDao<Maitre, String> {
             tx.commit();
             return Optional.ofNullable(entity);
         } catch (Exception e) {
-            throw new RuntimeException("Erreur lors de la modification du Maitre", e);
+            throw new MaitreIntrouvableException(entity.getMatricule());
         }
     }
 
@@ -90,7 +92,22 @@ public class MaitreDao implements IDao<Maitre, String> {
             if (tx != null)
                 tx.rollback();
 
-            throw new RuntimeException("Erreur suppression Maitre", e);
+            throw new MaitreIntrouvableException(id);
+        }
+    }
+
+    public List<Maitre> findByName(String name) {
+
+        try {
+
+            return session.createQuery(
+                    "FROM Maitre WHERE LOWER(nomComplet) LIKE LOWER(:nom)",
+                    Maitre.class)
+                    .setParameter("nom", "%" + name + "%")
+                    .getResultList();
+
+        } catch (Exception e) {
+            throw new RuntimeException("Erreur lors de la recherche du Maitre", e);
         }
     }
 

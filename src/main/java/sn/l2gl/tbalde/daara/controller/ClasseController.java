@@ -1,5 +1,7 @@
 package sn.l2gl.tbalde.daara.controller;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,6 +15,7 @@ import sn.l2gl.tbalde.daara.model.dao.ClasseDao;
 import sn.l2gl.tbalde.daara.model.dao.MaitreDao;
 import sn.l2gl.tbalde.daara.model.models.Classe;
 import sn.l2gl.tbalde.daara.model.models.Maitre;
+import sn.l2gl.tbalde.daara.util.CsvExporter;
 import sn.l2gl.tbalde.daara.util.HibernateUtil;
 import sn.l2gl.tbalde.daara.view.ClasseView;
 
@@ -51,6 +54,8 @@ public class ClasseController implements IController<Classe> {
         vue.getBtnToutAfficher().addActionListener(e -> rafraichir());
 
         vue.getBtnNouveau().addActionListener(e -> vue.reinitialiser());
+
+        vue.getBtnExporter().addActionListener(e -> exporter());
 
         vue.getTblClasses()
                 .getSelectionModel()
@@ -154,18 +159,21 @@ public class ClasseController implements IController<Classe> {
         if (codeClasse.isEmpty()) {
             JOptionPane.showMessageDialog(
                     vue,
-                    "Entrez un code classe");
+                    "Entrez un libellé de classe");
             return;
         }
 
-        Optional<Classe> classe = classeDao.trouver(codeClasse);
+        List<Classe> classes = classeDao.findByName(codeClasse);
 
-        if (classe.isPresent()) {
-            vue.remplir(classe.get());
+        if (!classes.isEmpty()) {
+            vue.afficher(classes);
         } else {
             JOptionPane.showMessageDialog(
                     vue,
                     "Classe introuvable");
+        }
+        if (classes.size() == 1) {
+            vue.remplir(classes.get(0));
         }
     }
 
@@ -177,6 +185,24 @@ public class ClasseController implements IController<Classe> {
     @Override
     public void exporter() {
         // À implémenter avec CsvExporter
+        File dossier = new File("rapport");
+
+        if (!dossier.exists()) {
+            dossier.mkdirs();
+        }
+
+        File fichier = new File(dossier, "classes.csv");
+
+        try {
+            CsvExporter.exporterClasses(fichier, classeDao.listerTous());
+        } catch (IOException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+
+        JOptionPane.showMessageDialog(
+                vue,
+                "Export effectué avec succès !\nFichier : " + fichier.getAbsolutePath());
     }
 
     @Override

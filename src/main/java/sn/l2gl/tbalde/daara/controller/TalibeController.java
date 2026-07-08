@@ -1,5 +1,7 @@
 package sn.l2gl.tbalde.daara.controller;
 
+import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +16,7 @@ import sn.l2gl.tbalde.daara.model.dao.ClasseDao;
 import sn.l2gl.tbalde.daara.model.dao.TalibeDao;
 import sn.l2gl.tbalde.daara.model.models.Classe;
 import sn.l2gl.tbalde.daara.model.models.Talibe;
+import sn.l2gl.tbalde.daara.util.CsvExporter;
 import sn.l2gl.tbalde.daara.util.HibernateUtil;
 import sn.l2gl.tbalde.daara.view.TalibeView;
 
@@ -50,6 +53,8 @@ public class TalibeController implements IController<Talibe> {
         vue.getBtnRechercher().addActionListener(e -> rechercher());
 
         vue.getBtnToutAfficher().addActionListener(e -> rafraichir());
+
+        vue.getBtnExporter().addActionListener(e -> exporter());
 
         vue.getBtnNouveau().addActionListener(e -> vue.reinitialiser());
 
@@ -160,18 +165,21 @@ public class TalibeController implements IController<Talibe> {
         if (matricule.isEmpty()) {
             JOptionPane.showMessageDialog(
                     vue,
-                    "Entrez un matricule");
+                    "Entrez le nom du talibé");
             return;
         }
 
-        Optional<Talibe> talibe = talibeDao.trouver(matricule);
+        List<Talibe> talibes = talibeDao.findByName(matricule);
 
-        if (talibe.isPresent()) {
-            vue.remplir(talibe.get());
+        if (!talibes.isEmpty()) {
+            vue.afficher(talibes);
         } else {
             JOptionPane.showMessageDialog(
                     vue,
                     "Talibé introuvable");
+        }
+        if (talibes.size() == 1) {
+            vue.remplir(talibes.get(0));
         }
     }
 
@@ -183,6 +191,24 @@ public class TalibeController implements IController<Talibe> {
     @Override
     public void exporter() {
         // A implémenter avec CsvExporter
+        File dossier = new File("rapport");
+
+        if (!dossier.exists()) {
+            dossier.mkdirs();
+        }
+
+        File fichier = new File(dossier, "talibes.csv");
+
+        try {
+            CsvExporter.exporterTalibes(fichier, talibeDao.listerTous());
+        } catch (IOException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+
+        JOptionPane.showMessageDialog(
+                vue,
+                "Export effectué avec succès !\nFichier : " + fichier.getAbsolutePath());
     }
 
     @Override

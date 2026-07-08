@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
+import sn.l2gl.tbalde.daara.exception.ClasseIntrouvableException;
 import sn.l2gl.tbalde.daara.model.models.Classe;
 
 public class ClasseDao implements IDao<Classe, String> {
@@ -36,7 +37,7 @@ public class ClasseDao implements IDao<Classe, String> {
         try {
             return Optional.ofNullable(session.find(Classe.class, id));
         } catch (Exception e) {
-            throw new RuntimeException("Erreur recherche Classe", e);
+            throw new ClasseIntrouvableException(id);
         }
     }
 
@@ -60,7 +61,7 @@ public class ClasseDao implements IDao<Classe, String> {
         } catch (Exception e) {
             if (tx != null)
                 tx.rollback();
-            throw new RuntimeException("Erreur modification Classe", e);
+            throw new ClasseIntrouvableException(entity.getCodeClasse());
         }
     }
 
@@ -81,7 +82,22 @@ public class ClasseDao implements IDao<Classe, String> {
         } catch (Exception e) {
             if (tx != null)
                 tx.rollback();
-            throw new RuntimeException("Erreur suppression Classe", e);
+            throw new ClasseIntrouvableException(id);
+        }
+    }
+
+    public List<Classe> findByName(String name) {
+
+        try {
+
+            return session.createQuery(
+                    "FROM Classe WHERE LOWER(libelle) LIKE LOWER(:libelle)",
+                    Classe.class)
+                    .setParameter("libelle", "%" + name + "%")
+                    .getResultList();
+
+        } catch (Exception e) {
+            throw new RuntimeException("Erreur lors de la recherche de la Classe", e);
         }
     }
 }

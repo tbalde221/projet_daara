@@ -61,7 +61,7 @@ public class ProgressionDao implements IDao<Progression, Long> {
         } catch (Exception e) {
             if (tx != null)
                 tx.rollback();
-            throw new RuntimeException("Erreur modification Progression", e);
+            throw new ProgressionIntrouvableException(entity.getId());
         }
     }
 

@@ -35,9 +35,8 @@ public class AppDaara extends JFrame {
 
         setLayout(new BorderLayout());
 
-        // -----------------------------------
         // Menu
-        // -----------------------------------
+
         JMenuBar menuBar = new JMenuBar();
 
         JMenu menu = new JMenu("Navigation");
@@ -56,9 +55,8 @@ public class AppDaara extends JFrame {
 
         setJMenuBar(menuBar);
 
-        // -----------------------------------
         // Panel central
-        // -----------------------------------
+
         contentPanel = new JPanel(new CardLayout());
 
         contentPanel.add(maitreView, "MAITRES");
@@ -67,9 +65,9 @@ public class AppDaara extends JFrame {
         contentPanel.add(progressionView, "PROGRESSIONS");
 
         add(contentPanel, BorderLayout.CENTER);
-        // -----------------------------------
+
         // Navigation entre les vues
-        // -----------------------------------
+
         itemMaitre.addActionListener(e -> showCard("MAITRES"));
 
         itemClasse.addActionListener(e -> showCard("CLASSES"));
@@ -78,9 +76,8 @@ public class AppDaara extends JFrame {
 
         itemProgression.addActionListener(e -> showCard("PROGRESSIONS"));
 
-        // -----------------------------------
         // Vue par défaut
-        // -----------------------------------
+
         showCard("MAITRES");
 
         setVisible(true);
